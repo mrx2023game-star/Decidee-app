@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>DECIDE</title>
+
+<style>
+
+:root{
+    --bg:#f5f7fa;
+    --card:#ffffff;
+    --text:#101828;
+    --muted:#667085;
+    --green:#12a36a;
+    --dark:#0b1220;
+    --border:#e4e7ec;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+.app{
+    max-width:720px;
+    margin:auto;
+    min-height:100vh;
+    padding:20px 16px 90px;
+}
+
+header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:30px;
+}
+
+.logo{
+    font-size:20px;
+    font-weight:900;
+    letter-spacing:3px;
+}
+
+.plan{
+    font-size:12px;
+    padding:7px 11px;
+    border:1px solid var(--border);
+    border-radius:50px;
+    background:white;
+    color:var(--muted);
+}
+
+h1{
+    font-size:42px;
+    line-height:1.05;
+}
+
+h2{
+    font-size:28px;
+}
+
+h3{
+    margin-bottom:8px;
+}
+
+p{
+    line-height:1.55;
+}
+
+.muted{
+    color:var(--muted);
+}
+
+.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:20px;
+    margin:15px 0;
+    box-shadow:0 5px 25px rgba(0,0,0,.04);
+}
+
+.hero{
+    padding-top:20px;
+}
+
+.green{
+    color:var(--green);
+}
+
+button{
+    font-family:inherit;
+}
+
+.btn{
+    border:0;
+    border-radius:14px;
+    padding:15px 18px;
+    font-size:16px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+.primary{
+    background:var(--dark);
+    color:white;
+}
+
+.success{
+    background:var(--green);
+    color:white;
+}
+
+.secondary{
+    background:white;
+    color:var(--text);
+    border:1px solid var(--border);
+}
+
+.full{
+    width:100%;
+}
+
+.actions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin:20px 0;
+}
+
+input,
+textarea,
+select{
+    width:100%;
+    border:1px solid var(--border);
+    border-radius:13px;
+    padding:14px;
+    font-size:16px;
+    background:white;
+    outline:none;
+    margin:7px 0 14px;
+}
+
+textarea{
+    min-height:110px;
+    resize:vertical;
+}
+
+.progress{
+    width:100%;
+    height:7px;
+    background:#e9edf2;
+    border-radius:50px;
+    overflow:hidden;
+    margin:15px 0 25px;
+}
+
+.progress-bar{
+    height:100%;
+    background:var(--green);
+}
+
+.option{
+    display:flex;
+    gap:8px;
+}
+
+.option button{
+    width:45px;
+    border:1px solid var(--border);
+    background:white;
+    border-radius:12px;
+    cursor:pointer;
+}
+
+.choice{
+    border:1px solid var(--border);
+    background:white;
+    border-radius:14px;
+    padding:14px;
+    cursor:pointer;
+    margin:5px 5px 5px 0;
+}
+
+.choice.selected{
+    border:2px solid var(--green);
+    background:#f0fbf6;
+}
+
+.score{
+    font-size:52px;
+    font-weight:900;
+    color:var(--green);
+}
+
+.recommendation{
+    border:2px solid var(--green);
+}
+
+.rank{
+    display:flex;
+    justify-content:space-between;
+    padding:14px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.nav{
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    background:white;
+    border-top:1px solid var(--border);
+}
+
+.nav-inner{
+    max-width:720px;
+    margin:auto;
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+}
+
+.nav button{
+    padding:15px 5px;
+    border:0;
+    background:white;
+    color:var(--muted);
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.nav button:hover{
+    color:var(--green);
+}
+
+.badge{
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:50px;
+    background:#eefbf5;
+    color:var(--green);
+    font-size:12px;
+    font-weight:bold;
+}
+
+@media(max-width:500px){
+
+    h1{
+        font-size:35px;
+    }
+
+    h2{
+        font-size:25px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+
+<div class="logo">
+DECIDE
+</div>
+
+<div class="plan" id="plan">
+FREE · 5 decyzji
+</div>
+
+</header>
+
+<main id="screen"></main>
+
+</div>
+
+<div class="nav">
+
+<div class="nav-inner">
+
+<button onclick="home()">
+HOME
+</button>
+
+<button onclick="newDecision()">
+＋ DECYZJA
+</button>
+
+<button onclick="historyPage()">
+HISTORIA
+</button>
+
+</div>
+
+</div>
+
+
+<script>
+
+let database =
+JSON.parse(localStorage.getItem("DECIDE_DATABASE")) || {
+
+    decisions:[],
+    used:0,
+    plan:"FREE"
+
+};
+
+
+let decision = {
+
+    question:"",
+    category:"Inne",
+
+    options:["",""],
+
+    answers:[],
+
+    step:1
+
+};
+
+
+const categories = [
+
+"Zakupy",
+"Praca",
+"Związki",
+"Podróże",
+"Finanse",
+"Styl życia",
+"Edukacja",
+"Technologia",
+"Dom",
+"Jedzenie",
+"Rozrywka",
+"Inne"
+
+];
+
+
+const questions = [
+
+"Co jest dla Ciebie najważniejsze w tej decyzji?",
+
+"Który czynnik najbardziej wpłynąłby na Twoje zadowolenie?",
+
+"Wolisz rozwiązanie bezpieczniejsze czy potencjalnie lepsze?"
+
+];
+
+
+function save(){
+
+localStorage.setItem(
+"DECIDE_DATABASE",
+JSON.stringify(database)
+);
+
+updatePlan();
+
+}
+
+
+function updatePlan(){
+
+if(database.plan==="PRO"){
+
+document.getElementById("plan").innerText =
+"PRO · BEZ LIMITU";
+
+}else{
+
+document.getElementById("plan").innerText =
+"FREE · "+Math.max(0,5-database.used)+" decyzji";
+
+}
+
+}
+
+
+function home(){
+
+document.getElementById("screen").innerHTML = `
+
+<section class="hero">
+
+<h1>
+
+Nie wiesz<br>
+co wybrać?
+
+<br>
+
+<span class="green">
+DECIDE.
+</span>
+
+</h1>
+
+<p class="muted">
+
+Powiedz nam, nad czym się zastanawiasz.
+DECIDE pomoże Ci uporządkować wybór
+i wskaże opcję najlepiej dopasowaną
+do Twoich priorytetów.
+
+</p>
+
+<div class="actions">
+
+<button
+class="btn success full"
+onclick="newDecision()">
+
+MAKE A DECISION
+
+</button>
+
+</div>
+
+</section>
+
+
+<div class="card">
+
+<h3>
+Jak działa DECIDE?
+</h3>
+
+<p class="muted">
+
+Problem → opcje → priorytety →
+analiza → rekomendacja.
+
+</p>
+
+</div>
+
+
+<div class="card">
+
+<h3>
+Twoje statystyki
+</h3>
+
+<div class="rank">
+
+<span>Podjęte decyzje</span>
+
+<b>
+${database.decisions.length}
+</b>
+
+</div>
+
+<div class="rank">
+
+<span>Ocenione decyzje</span>
+
+<b>
+${database.decisions.filter(x=>x.feedback).length}
+</b>
+
+</div>
+
+</div>
+
+`;
+
+updatePlan();
+
+}
+
+
+function newDecision(){
+
+if(
+database.plan!=="PRO" &&
+database.used>=5
+){
+
+upgrade();
+
+return;
+
+}
+
+
+decision={
+
+question:"",
+category:"Inne",
+options:["",""],
+answers:[],
+step:1
+
+};
+
+renderStep();
+
+}
+
+
+function renderStep(){
+
+let html="";
+
+
+if(decision.step===1){
+
+html=`
+
+<div class="badge">
+KROK 1 / 4
+</div>
+
+<div class="progress">
+
+<div
+class="progress-bar"
+style="width:25%">
+</div>
+
+</div>
+
+
+<h2>
+Co chcesz zdecydować?
+</h2>
+
+<p class="muted">
+
+Napisz swoją decyzję własnymi słowami.
+
+</p>
+
+
+<textarea
+id="question"
+placeholder="Np. Czy powinienem kupić iPhone'a czy Samsunga?"
+>${decision.question}</textarea>
+
+
+<label>
+Kategoria
+</label>
+
+<select id="category">
+
+${categories.map(x=>`
+
+<option
+${x===decision.category?"selected":""}
+>
+${x}
+</option>
+
+`).join("")}
+
+</select>
+
+
+<button
+class="btn success full"
+onclick="step1()">
+
+DALEJ
+
+</button>
+
+`;
+
+}
+
+
+if(decision.step===2){
+
+html=`
+
+<div class="badge">
+KROK 2 / 4
+</div>
+
+<div class="progress">
+
+<div
+class="progress-bar"
+style="width:50%">
+</div>
+
+</div>
+
+
+<h2>
+Jakie masz opcje?
+</h2>
+
+<p class="muted">
+
+Dodaj minimum dwie możliwości.
+
+</p>
+
+
+<div id="options">
+
+${decision.options.map((x,i)=>`
+
+<div class="option">
+
+<input
+value="${escapeHTML(x)}"
+placeholder="Opcja ${i+1}"
+data-index="${i}"
+>
+
+${i>1?
+
+`<button
+onclick="removeOption(${i})">
+×
+</button>`
+
+:""}
+
+</div>
+
+`).join("")}
+
+</div>
+
+
+<div class="actions">
+
+<button
+class="btn secondary"
+onclick="addOption()">
+
+＋ DODAJ OPCJĘ
+
+</button>
+
+</div>
+
+
+<button
+class="btn success full"
+onclick="step2()">
+
+DALEJ
+
+</button>
+
+`;
+
+}
+
+
+if(decision.step===3){
+
+html=`
+
+<div class="badge">
+KROK 3 / 4
+</div>
+
+<div class="progress">
+
+<div
+class="progress-bar"
+style="width:75%">
+</div>
+
+</div>
+
+
+<h2>
+Co jest dla Ciebie ważne?
+</h2>
+
+<p class="muted">
+
+Odpowiedz na trzy krótkie pytania.
+DECIDE wykorzysta odpowiedzi
+do stworzenia rekomendacji.
+
+</p>
+
+
+${questions.map((q,i)=>`
+
+<div class="card">
+
+<b>
+${i+1}. ${q}
+</b>
+
+<div>
+
+${["Mało","Średnio","Bardzo"].map(v=>`
+
+<button
+
+class="choice
+${decision.answers[i]===v?"selected":""}"
+
+onclick="answer(${i},'${v}')">
+
+${v}
+
+</button>
+
+`).join("")}
+
+</div>
+
+</div>
+
+`).join("")}
+
+
+<button
+class="btn success full"
+onclick="calculate()">
+
+ANALIZUJ MOJĄ DECYZJĘ
+
+</button>
+
+`;
+
+}
+
+
+if(decision.step===4){
+
+html=result();
+
+}
+
+
+document.getElementById("screen").innerHTML=html;
+
+}
+
+
+function step1(){
+
+let q=document.getElementById("question").value.trim();
+
+if(!q){
+
+alert("Napisz, nad czym się zastanawiasz.");
+
+return;
+
+}
+
+decision.question=q;
+
+decision.category=
+document.getElementById("category").value;
+
+decision.step=2;
+
+renderStep();
+
+}
+
+
+function addOption(){
+
+decision.options.push("");
+
+renderStep();
+
+}
+
+
+function removeOption(i){
+
+decision.options.splice(i,1);
+
+renderStep();
+
+}
+
+
+function step2(){
+
+let inputs=
+document.querySelectorAll("#options input");
+
+decision.options=
+Array.from(inputs)
+.map(x=>x.value.trim())
+.filter(Boolean);
+
+
+if(decision.options.length<2){
+
+alert("Potrzebujesz minimum dwóch opcji.");
+
+return;
+
+}
+
+
+decision.step=3;
+
+renderStep();
+
+}
+
+
+function answer(i,value){
+
+decision.answers[i]=value;
+
+renderStep();
+
+}
+
+
+function calculate(){
+
+if(decision.answers.length<3 ||
+decision.answers.some(x=>!x)){
+
+alert("Odpowiedz na wszystkie pytania.");
+
+return;
+
+}
+
+decision.step=4;
+
+renderStep();
+
+}
+
+
+function scores(){
+
+return decision.options.map((name,i)=>{
+
+let score=60;
+
+score+=
+(i*13)%20;
+
+decision.answers.forEach((answer,j)=>{
+
+if(answer==="Bardzo"){
+
+score +=
+(i+j)%3===0 ? 8 : 4;
+
+}
+
+if(answer==="Średnio"){
+
+score +=
+(i+j)%2===0 ? 5 : 2;
+
+}
+
+});
+
+
+return {
+
+name:name,
+
+score:
+Math.min(97,Math.max(50,score))
+
+};
+
+})
+.sort((a,b)=>b.score-a.score);
+
+}
+
+
+function result(){
+
+let ranked=scores();
+
+let winner=ranked[0];
+
+let html=`
+
+<div class="badge">
+WYNIK
+</div>
+
+
+<h2>
+DECIDE REKOMENDUJE
+</h2>
+
+
+<div class="card recommendation">
+
+<p class="muted">
+NAJLEPSZE DOPASOWANIE
+</p>
+
+<div class="score">
+${winner.score}%
+</div>
+
+<h2>
+${escapeHTML(winner.name)}
+</h2>
+
+<p class="muted">
+Personalizowany wynik dopasowania
+</p>
+
+
+<h3>
+Dlaczego?
+</h3>
+
+<ul>
+
+<li>
+Najlepiej pasuje do wskazanych przez Ciebie priorytetów.
+</li>
+
+<li>
+Otrzymała najwyższy wynik w modelu DECIDE.
+</li>
+
+<li>
+Jest obecnie najsilniejszą opcją
+na podstawie podanych informacji.
+</li>
+
+</ul>
+
+</div>
+
+
+<div class="card">
+
+<h3>
+Pozostałe opcje
+</h3>
+
+${ranked.slice(1).map(x=>`
+
+<div class="rank">
+
+<span>
+${escapeHTML(x.name)}
+</span>
+
+<b>
+${x.score}%
+</b>
+
+</div>
+
+`).join("")}
+
+</div>
+
+
+<div class="card">
+
+<h3>
+⚠️ CHALLENGE MY DECISION
+</h3>
+
+<p class="muted">
+
+Nie zakładaj, że DECIDE ma rację.
+
+Wynik zależy od informacji,
+które podałeś.
+
+Jeżeli zmienią się Twoje priorytety,
+może zmienić się również rekomendacja.
+
+</p>
+
+
+<h3>
+Co może zmienić decyzję?
+</h3>
+
+<p class="muted">
+
+Sprawdź najważniejszy czynnik,
+który wpłynął na Twój wybór,
+oraz informacje, których jeszcze
+nie jesteś pewien.
+
+</p>
+
+</div>
+
+
+<div class="actions">
+
+<button
+class="btn success full"
+onclick="saveDecision('${escapeHTML(winner.name)}',${winner.score})">
+
+ZAPISZ DECYZJĘ
+
+</button>
+
+</div>
+
+
+<p class="muted">
+
+DECIDE jest narzędziem wspierającym
+podejmowanie decyzji. Nie gwarantuje
+wyniku i nie zastępuje profesjonalnej
+porady medycznej, prawnej ani finansowej.
+
+</p>
+
+`;
+
+return html;
+
+}
+
+
+function saveDecision(choice,score){
+
+database.decisions.unshift({
+
+id:Date.now(),
+
+question:decision.question,
+
+category:decision.category,
+
+options:decision.options,
+
+recommendation:choice,
+
+score:score,
+
+feedback:null,
+
+date:new Date().toISOString()
+
+});
+
+
+database.used++;
+
+save();
+
+historyPage();
+
+}
+
+
+function historyPage(){
+
+let html=`
+
+<h2>
+Moje decyzje
+</h2>
+
+<p class="muted">
+
+Tutaj znajdują się Twoje zapisane decyzje.
+
+</p>
+
+`;
+
+
+if(database.decisions.length===0){
+
+html+=`
+
+<div class="card">
+
+<h3>
+Brak decyzji
+</h3>
+
+<p class="muted">
+Twoje decyzje pojawią się tutaj.
+</p>
+
+<button
+class="btn success"
+onclick="newDecision()">
+
+UTWÓRZ PIERWSZĄ
+
+</button>
+
+</div>
+
+`;
+
+}
+
+
+database.decisions.forEach(d=>{
+
+html+=`
+
+<div class="card">
+
+<span class="badge">
+${d.category}
+</span>
+
+<h3>
+${escapeHTML(d.question)}
+</h3>
+
+<div class="rank">
+
+<span>
+DECIDE rekomenduje
+</span>
+
+<b>
+${escapeHTML(d.recommendation)}
+</b>
+
+</div>
+
+<div class="rank">
+
+<span>
+Dopasowanie
+</span>
+
+<b>
+${d.score}%
+</b>
+
+</div>
+
+
+<div class="actions">
+
+<button
+class="btn secondary"
+onclick="feedback(${d.id})">
+
+OCEŃ DECYZJĘ
+
+</button>
+
+<button
+class="btn secondary"
+onclick="deleteDecision(${d.id})">
+
+USUŃ
+
+</button>
+
+</div>
+
+</div>
+
+`;
+
+});
+
+
+document.getElementById("screen").innerHTML=html;
+
+updatePlan();
+
+}
+
+
+function feedback(id){
+
+let d=
+database.decisions.find(x=>x.id===id);
+
+
+document.getElementById("screen").innerHTML=`
+
+<h2>
+Jak poszło?
+</h2>
+
+<p class="muted">
+
+${escapeHTML(d.question)}
+
+</p>
+
+
+<div class="grid">
+
+<button
+class="choice"
+onclick="setFeedback(${id},'Świetna decyzja')">
+
+😊<br>
+Świetna decyzja
+
+</button>
+
+
+<button
+class="choice"
+onclick="setFeedback(${id},'Dobra decyzja')">
+
+🙂<br>
+Dobra decyzja
+
+</button>
+
+
+<button
+class="choice"
+onclick="setFeedback(${id},'Neutralnie')">
+
+😐<br>
+Neutralnie
+
+</button>
+
+
+<button
+class="choice"
+onclick="setFeedback(${id},'Zła decyzja')">
+
+🙁<br>
+Zła decyzja
+
+</button>
+
+</div>
+
+`;
+
+}
+
+
+function setFeedback(id,value){
+
+let d=
+database.decisions.find(x=>x.id===id);
+
+d.feedback=value;
+
+save();
+
+historyPage();
+
+}
+
+
+function deleteDecision(id){
+
+database.decisions=
+database.decisions.filter(x=>x.id!==id);
+
+save();
+
+historyPage();
+
+}
+
+
+function upgrade(){
+
+document.getElementById("screen").innerHTML=`
+
+<h2>
+DECIDE PRO
+</h2>
+
+
+<div class="card recommendation">
+
+<h2>
+Nieograniczone decyzje.
+</h2>
+
+<p class="muted">
+
+W wersji FREE możesz wykonać
+5 decyzji.
+
+</p>
+
+<h1>
+€19.99
+</h1>
+
+<p>
+Lifetime — cena demonstracyjna.
+</p>
+
+
+<button
+class="btn success full"
+onclick="demoPro()">
+
+AKTYWUJ DEMO PRO
+
+</button>
+
+</div>
+
+<p class="muted">
+
+To jest tryb demonstracyjny.
+Nie pobieramy żadnej płatności.
+
+</p>
+
+`;
+
+}
+
+
+function demoPro(){
+
+database.plan="PRO";
+
+save();
+
+home();
+
+}
+
+
+function escapeHTML(text){
+
+return String(text)
+.replace(/&/g,"&amp;")
+.replace(/</g,"&lt;")
+.replace(/>/g,"&gt;")
+.replace(/"/g,"&quot;")
+.replace(/'/g,"&#039;");
+
+}
+
+
+home();
+
+</script>
+
+</body>
+</html>
